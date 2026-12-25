@@ -1,10 +1,27 @@
 $ErrorActionPreference = "Stop"
-$host.UI.RawUI.WindowTitle = "Quyen267's Activation Tool"
+$host.UI.RawUI.WindowTitle = "Freddy Activation Menu"
 Clear-Host
 Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "      QUYEN267'S ACTIVATION TOOL          " -ForegroundColor Green
+Write-Host "      QUYEN'S ACTIVATION SCRIPT          " -ForegroundColor Green
 Write-Host "==========================================" -ForegroundColor Cyan
-Write-Host "[*] Dang tai MAS moi nhat tu GitHub..." -ForegroundColor Yellow
+Write-Host " [1] Kich hoat Windows (Vinh vien)"
+Write-Host " [2] Kich hoat Office (Vinh vien)"
+Write-Host " [3] Kich hoat Ca Windows va Office"
+Write-Host " [0] Thoat"
+Write-Host "==========================================" -ForegroundColor Cyan
+$choice = Read-Host "Chon chuc nang cua ban (1, 2, 3 hoac 0)"
+
+if ($choice -eq "0") { return }
+if ($choice -eq "1") { $masArgs = "/HWID" }
+elseif ($choice -eq "2") { $masArgs = "/Ohook" }
+elseif ($choice -eq "3") { $masArgs = "/HWID /Ohook" }
+else {
+    Write-Host "[!] Lua chon khong hop le. Chi chon 1, 2, 3 hoac 0." -ForegroundColor Red
+    $null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
+    return
+}
+
+Write-Host "[*] Dang tai MAS moi nhat..." -ForegroundColor Yellow
 
 $url = "https://raw.githubusercontent.com/quyen2867/Activation-Tool/main/MAS/All-In-One-Version-KL/MAS_AIO.upstream.cmd"
 $rand = [Guid]::NewGuid().Guid
@@ -53,13 +70,13 @@ if ($file.Length -lt 100000) {
     $null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
     return
 }
-Write-Host ("[*] Tai thanh cong (" + $file.Length + " bytes). Dang mo menu...") -ForegroundColor Green
+Write-Host ("[*] Tai thanh cong (" + $file.Length + " bytes). Dang chay...") -ForegroundColor Green
 
 try { Unblock-File -LiteralPath $temp -ErrorAction Stop } catch { }
 
 $cmdExe = Join-Path (Join-Path $env:SystemRoot 'System32') 'cmd.exe'
 try {
-    Start-Process -FilePath $cmdExe -ArgumentList '/c', ('"' + $temp + '"') -Verb RunAs -Wait
+    Start-Process -FilePath $cmdExe -ArgumentList ('/c "' + $temp + '" ' + $masArgs) -Verb RunAs -Wait
 } catch {
     $msg = $_.Exception.Message
     Write-Host ("[!] Khong mo duoc script: " + $msg) -ForegroundColor Red
