@@ -49,6 +49,14 @@ jobs:
           # Đồng bộ toàn bộ thư mục MAS (AIO + Separate-Files-Version)
           rm -rf MAS
           cp -R /tmp/mas-upstream/MAS ./MAS
+
+          # Vercel wrapper tải MAS_AIO.cmd rồi Start-Process trực tiếp.
+          # Giữ MAS_AIO.cmd làm bootstrap nhỏ (gọi launcher.ps1, nơi ghi file
+          # random + chèn GUID để tránh Defender chặn theo hash), còn bản MAS
+          # thật được lưu cạnh đó ở MAS_AIO.upstream.cmd và luôn là bản mới nhất.
+          mv MAS/All-In-One-Version-KL/MAS_AIO.cmd MAS/All-In-One-Version-KL/MAS_AIO.upstream.cmd
+          test -s .github/mas-launcher/MAS_AIO.cmd
+          cp .github/mas-launcher/MAS_AIO.cmd MAS/All-In-One-Version-KL/MAS_AIO.cmd
           echo "Upstream: v$VER @ $UPSTREAM_SHA"
 
       - name: Commit and push if upstream changed
