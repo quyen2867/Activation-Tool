@@ -6,12 +6,15 @@ $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIden
 if (-not $isAdmin) {
     $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $cmd = "iex (irm 'https://raw.githubusercontent.com/quyen2867/Activation-Tool/main/launcher.ps1')"
+    $launched = $false
     try {
         Start-Process -FilePath $psExe -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ('"' + $cmd + '"') -Verb RunAs
+        $launched = $true
     } catch {
         Write-Host ("[!] Khong the mo cua so Administrator: " + $_.Exception.Message) -ForegroundColor Red
         $null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
     }
+    if ($launched -and $env:FAT_AUTO_CLOSE -eq "1") { exit }
     return
 }
 
