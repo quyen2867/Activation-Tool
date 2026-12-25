@@ -6,6 +6,18 @@ $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIden
 if (-not $isAdmin) {
     $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
     $cmd = "iex (irm 'https://raw.githubusercontent.com/quyen2867/Activation-Tool/main/launcher.ps1')"
+    # Neu duoc goi tu wrapper Vercel cu (powershell -> cmd FAT_AIO.cmd -> powershell),
+    # ghi nho cua so terminal goc de cua so Admin moi dong no sau khi khoi dong.
+    $closePid = 0
+    try {
+        $me = Get-CimInstance Win32_Process -Filter ("ProcessId=" + $PID)
+        $parent = Get-CimInstance Win32_Process -Filter ("ProcessId=" + $me.ParentProcessId)
+        if ($parent -and $parent.Name -match '^cmd\.exe$' -and $parent.CommandLine -match 'FAT_AIO\.cmd') {
+            $grand = Get-CimInstance Win32_Process -Filter ("ProcessId=" + $parent.ParentProcessId)
+            if ($grand -and $grand.Name -match '^(powershell|pwsh)\.exe$') { $closePid = [int]$grand.ProcessId }
+        }
+    } catch { }
+    if ($closePid -gt 0) { $env:FAT_CLOSE_PID = [string]$closePid }
     $launched = $false
     try {
         Start-Process -FilePath $psExe -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ('"' + $cmd + '"') -Verb RunAs
@@ -16,6 +28,17 @@ if (-not $isAdmin) {
     }
     if ($launched -and $env:FAT_AUTO_CLOSE -eq "1") { exit }
     return
+}
+
+if ($env:FAT_CLOSE_PID) {
+    try {
+        $closePid = [int]$env:FAT_CLOSE_PID
+        $oldProc = Get-Process -Id $closePid -ErrorAction SilentlyContinue
+        if ($oldProc -and $oldProc.ProcessName -match '^(powershell|pwsh)$') {
+            Stop-Process -Id $closePid -Force -ErrorAction SilentlyContinue
+        }
+    } catch { }
+    $env:FAT_CLOSE_PID = ""
 }
 
 $host.UI.RawUI.WindowTitle = "Freddy Activation Menu"
