@@ -55,9 +55,3 @@ iex (curl.exe -s --doh-url https://1.1.1.1/dns-query https://tight-fire-1de7.quy
 ---
 
 ---
-
-## Tự động cập nhật
-
-- Bản MAS trong repo này đã được nâng lên **v3.14** (đồng bộ từ [massgravel/Microsoft-Activation-Scripts](https://github.com/massgravel/Microsoft-Activation-Scripts)).
-- Workflow [`.github/workflows/sync-mas.yml`](.github/workflows/sync-mas.yml) kiểm tra upstream **mỗi 30 phút** và tự động commit/push khi upstream có bản mới, nên tool tải `MAS_AIO.cmd` từ repo này luôn dùng bản mới nhất mà không cần sửa gì thêm.
-- Có thể chạy thủ công bất cứ lúc nào: tab **Actions** → **Auto-update MAS from upstream** → **Run workflow**.
