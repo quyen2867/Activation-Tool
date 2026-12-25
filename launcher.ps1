@@ -1,4 +1,20 @@
 $ErrorActionPreference = "Stop"
+
+# Kich hoat can quyen Administrator. Windows khong the nang quyen tai cho,
+# nen mo mot cua so PowerShell elevated moi va tiep tuc menu o do.
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $isAdmin) {
+    $psExe = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
+    $cmd = "iex (irm 'https://raw.githubusercontent.com/quyen2867/Activation-Tool/main/launcher.ps1')"
+    try {
+        Start-Process -FilePath $psExe -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ('"' + $cmd + '"') -Verb RunAs
+    } catch {
+        Write-Host ("[!] Khong the mo cua so Administrator: " + $_.Exception.Message) -ForegroundColor Red
+        $null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
+    }
+    return
+}
+
 $host.UI.RawUI.WindowTitle = "Freddy Activation Menu"
 Clear-Host
 Write-Host "==========================================" -ForegroundColor Cyan
@@ -91,7 +107,7 @@ $cmdExe = Join-Path (Join-Path $env:SystemRoot 'System32') 'cmd.exe'
 try {
     $argLine = '/c "' + $temp + '"'
     if ($masArgs) { $argLine = $argLine + ' ' + $masArgs }
-    Start-Process -FilePath $cmdExe -ArgumentList $argLine -Verb RunAs -Wait
+    Start-Process -FilePath $cmdExe -ArgumentList $argLine -NoNewWindow -Wait
 } catch {
     $msg = $_.Exception.Message
     Write-Host ("[!] Khong mo duoc script: " + $msg) -ForegroundColor Red
