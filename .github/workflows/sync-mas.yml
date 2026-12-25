@@ -1,0 +1,70 @@
+name: Auto-update MAS from upstream
+
+on:
+  schedule:
+    # GitHub Actions cron chạy theo giờ UTC. Kiểm tra upstream mỗi 30 phút.
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mas-upstream-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Fetch latest upstream MAS
+        id: fetch
+        shell: bash
+        run: |
+          set -euo pipefail
+          UPSTREAM_SHA=$(git ls-remote https://github.com/massgravel/Microsoft-Activation-Scripts.git refs/heads/master | cut -f1)
+          test -n "$UPSTREAM_SHA"
+          echo "sha=$UPSTREAM_SHA" >> "$GITHUB_OUTPUT"
+
+          curl -fsSL --retry 3 --retry-delay 5 \
+            "https://github.com/massgravel/Microsoft-Activation-Scripts/archive/${UPSTREAM_SHA}.tar.gz" \
+            -o /tmp/mas-upstream.tar.gz
+
+          rm -rf /tmp/mas-upstream && mkdir -p /tmp/mas-upstream
+          tar -xzf /tmp/mas-upstream.tar.gz -C /tmp/mas-upstream --strip-components=1
+
+          AIO=/tmp/mas-upstream/MAS/All-In-One-Version-KL/MAS_AIO.cmd
+          test -s "$AIO"
+          # Sanity check: phải là MAS AIO thật và có version banner
+          grep -aq '@set masver=' "$AIO"
+          grep -aq 'Microsoft_Activation_Scripts' "$AIO"
+
+          VER=$(grep -aom1 '@set masver=[0-9.]*' "$AIO" | cut -d= -f2 | tr -d '\r')
+          test -n "$VER"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+          # Đồng bộ toàn bộ thư mục MAS (AIO + Separate-Files-Version)
+          rm -rf MAS
+          cp -R /tmp/mas-upstream/MAS ./MAS
+          echo "Upstream: v$VER @ $UPSTREAM_SHA"
+
+      - name: Commit and push if upstream changed
+        shell: bash
+        env:
+          VERSION: ${{ steps.fetch.outputs.version }}
+          UPSTREAM_SHA: ${{ steps.fetch.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A MAS
+          if git diff --cached --quiet; then
+            echo "Đã là bản mới nhất (v$VERSION) — không có gì để cập nhật."
+            exit 0
+          fi
+          git commit -m "chore(mas): auto-update to v${VERSION}" -m "Synced from massgravel/Microsoft-Activation-Scripts@${UPSTREAM_SHA}"
+          git push
+          echo "Đã cập nhật lên v$VERSION"

@@ -1,4 +1,4 @@
-@set masver=3.12
+@set masver=3.14
 @echo off
 
 
@@ -226,7 +226,7 @@ goto dk_done
 if %winbuild% LSS 6001 (
 %nceline%
 echo Unsupported OS version detected [%winbuild%].
-echo FAT only supports Windows Vista/7/8/8.1/10/11 and their Server equivalents.
+echo MAS only supports Windows Vista/7/8/8.1/10/11 and their Server equivalents.
 if %winbuild% EQU 6000 (
 echo:
 echo Windows Vista RTM is not supported because Powershell cannot be installed.
@@ -316,7 +316,7 @@ goto dk_done
 REM check Powershell core version
 
 cmd /c "%psc% "$PSVersionTable.PSEdition"" | find /i "Core" %nul1% && (
-echo Windows Powershell is needed for FAT but it seems to be replaced with Powershell core. Aborting...
+echo Windows Powershell is needed for MAS but it seems to be replaced with Powershell core. Aborting...
 set fixes=%fixes% %mas%in-place_repair_upgrade
 call :dk_color2 %Blue% "Check this webpage for help - " %_Yellow% " %mas%in-place_repair_upgrade"
 goto dk_done
@@ -430,11 +430,11 @@ if not "%%C"=="" set old=
 if defined old (
 echo ________________________________________________
 %eline%
-echo Your version of FAT [%masver%] is outdated.
+echo Your version of MAS [%masver%] is outdated.
 echo ________________________________________________
 echo:
 if not %_unattended%==1 (
-echo [1] Get Latest FAT
+echo [1] Get Latest MAS
 echo [0] Continue Anyway
 echo:
 call :dk_color %_Green% "Choose a menu option using your keyboard [1,0] :"
@@ -1296,7 +1296,7 @@ call :dk_inskey "[!key!] [!_prod!]"
 if not defined _oMSI (
 set error=1
 call :dk_color %Red% "Checking Product In Script              [Office %oVer%.0 !_prod! not found in script]"
-call :dk_color %Blue% "Make sure you are using Latest FAT script."
+call :dk_color %Blue% "Make sure you are using Latest MAS script."
 ) else (
 call :dk_color %Red% "Checking Product In Script              [!_prod! MSI Retail is not supported]"
 call :dk_color %Blue% "Use Ohook option to activate it. To activate with %KS%, you need to install Volume version of Office."
@@ -1694,7 +1694,7 @@ echo Deleting [Folder] %ProgramFiles%\Activation-Renewal\
 rmdir /s /q "%ProgramFiles%\Activation-Renewal\" %nul%
 )
 
-::  Stuff from old FAT versions
+::  Stuff from old MAS versions
 
 schtasks /delete /tn Online_%KS%_Activation_Script-Renewal /f %nul%
 schtasks /delete /tn Online_%KS%_Activation_Script-Run_Once /f %nul%
@@ -2332,7 +2332,7 @@ echo     C:\Program Files\Activation-Renewal\Info.txt
 echo     C:\Program Files\Activation-Renewal\Logs.txt
 echo ______________________________________________________________________________________________
 echo:
-echo   This Script is a part of FAT project.
+echo   This Script is a part of MAS project.
 echo:   
 echo   Homepage: mass%w%grave%w%.dev
 )>"%_dest%\Info.txt"
@@ -2628,7 +2628,7 @@ set "_exitmsg=Go back"
 set "_fixmsg=Go back to Main Menu, select Troubleshoot and run Fix Licensing option."
 ) else (
 set "_exitmsg=Exit"
-set "_fixmsg=In FAT folder, run Troubleshoot script and select Fix Licensing option."
+set "_fixmsg=In MAS folder, run Troubleshoot script and select Fix Licensing option."
 )
 exit /b
 

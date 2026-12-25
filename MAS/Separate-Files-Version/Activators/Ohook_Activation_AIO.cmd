@@ -1,4 +1,4 @@
-@set masver=3.12
+@set masver=3.14
 @echo off
 
 
@@ -195,7 +195,7 @@ goto dk_done
 if %winbuild% LSS 6001 (
 %nceline%
 echo Unsupported OS version detected [%winbuild%].
-echo FAT only supports Windows Vista/7/8/8.1/10/11 and their Server equivalents.
+echo MAS only supports Windows Vista/7/8/8.1/10/11 and their Server equivalents.
 if %winbuild% EQU 6000 (
 echo:
 echo Windows Vista RTM is not supported because Powershell cannot be installed.
@@ -285,7 +285,7 @@ goto dk_done
 REM check Powershell core version
 
 cmd /c "%psc% "$PSVersionTable.PSEdition"" | find /i "Core" %nul1% && (
-echo Windows Powershell is needed for FAT but it seems to be replaced with Powershell core. Aborting...
+echo Windows Powershell is needed for MAS but it seems to be replaced with Powershell core. Aborting...
 set fixes=%fixes% %mas%in-place_repair_upgrade
 call :dk_color2 %Blue% "Check this webpage for help - " %_Yellow% " %mas%in-place_repair_upgrade"
 goto dk_done
@@ -399,11 +399,11 @@ if not "%%C"=="" set old=
 if defined old (
 echo ________________________________________________
 %eline%
-echo Your version of FAT [%masver%] is outdated.
+echo Your version of MAS [%masver%] is outdated.
 echo ________________________________________________
 echo:
 if not %_unattended%==1 (
-echo [1] Get Latest FAT
+echo [1] Get Latest MAS
 echo [0] Continue Anyway
 echo:
 call :dk_color %_Green% "Choose a menu option using your keyboard [1,0] :"
@@ -598,6 +598,10 @@ if not defined winserver (
 reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion" /v EditionID %nul2% | find /i "Server" %nul1% && set winserver=1
 )
 
+set rdsh=
+for /f "tokens=3" %%a in ('reg query "HKLM\SYSTEM\CurrentControlSet\Control\Terminal Server" /v TSAppCompat 2^>nul') do set "edid=%%a"
+if "%edid%"=="0x1" set "rdsh=1"
+
 ::========================================================================================================================================
 
 :: Check Smart App Control
@@ -608,11 +612,11 @@ for /f "tokens=3" %%a in ('reg query "HKLM\SYSTEM\CurrentControlSet\Control\CI\P
 )
 if defined sacstate (
 if "%sacstate%"=="0x1" (
-call :dk_color %Gray% "Checking Smart App Control State        [Enabled]"
-call :dk_color %Blue% "Smart App Control may prevent you from opening Office after Ohook activation."
-call :dk_color %Blue% "You will need to disable it from the Windows Defender settings if it does."
+call :dk_color %Red% "Checking Smart App Control State        [Enabled]"
+call :dk_color %Blue% "Smart App Control may prevent Office from working after Ohook activation."
+call :dk_color %Blue% "It is recommended that you disable it from the Windows Defender settings."
 ) else if "%sacstate%"=="0x2" (
-call :dk_color %Gray% "Checking Smart App Control State        [Evaluation]"
+call :dk_color %Red% "Checking Smart App Control State        [Evaluation]"
 call :dk_color %Blue% "Smart App Control may prevent you from opening Office in the future if it enables itself after the evaluation period."
 call :dk_color %Blue% "It is recommended that you disable it from the Windows Defender settings."
 )
@@ -646,6 +650,9 @@ set "_oIntegrator=%_oRoot%\integration\integrator.exe"
 
 if /i "%_oArch%"=="x64" (set "_hookPath=%_oRoot%\vfs\System"    & set "_hook=sppc64.dll")
 if /i "%_oArch%"=="x86" (set "_hookPath=%_oRoot%\vfs\SystemX86" & set "_hook=sppc32.dll")
+
+call :oh_checkrdsh
+if defined _rdshfail goto :dk_done
 
 call :oh_ppcpath
 
@@ -704,6 +711,9 @@ set "_oIntegrator=%_oRoot%\integration\integrator.exe"
 
 if /i "%_oArch%"=="x64" (set "_hookPath=%_oRoot%\vfs\System"    & set "_hook=sppc64.dll")
 if /i "%_oArch%"=="x86" (set "_hookPath=%_oRoot%\vfs\SystemX86" & set "_hook=sppc32.dll")
+
+call :oh_checkrdsh
+if defined _rdshfail goto :dk_done
 
 call :oh_ppcpath
 
@@ -1048,6 +1058,23 @@ exit /b
 
 ::========================================================================================================================================
 
+:oh_checkrdsh
+
+set _rdshfail=
+if defined winserver if defined rdsh if defined _config if exist "%_oLPath%\Word2019VL_KMS_Client_AE*.xrm-ms" (
+echo %_oIds% | find /i "Retail" %nul1% && (
+set error=1
+call :dk_color %Red% "Retail versions of Office cannot be activated with Ohook when running on a Remote Desktop Services host."
+call :dk_color %Blue% "Go back to Main Menu, select Change Office Edition option, and change to Volume."
+set _rdshfail=1
+)
+)
+
+exit /b
+
+
+::========================================================================================================================================
+
 ::  Some Office Retail to Volume converter tools may edit the ProductReleaseIds to add VL products. This code restores it because it may affect features.
 
 :oh_fixprids
@@ -1330,20 +1357,9 @@ call :dk_inskey "[!key!] [!_prod!] [!_lic!]"
 ) else (
 set error=1
 call :dk_color %Red% "Checking Product In Script              [Office %oVer%.0 !_prod! key not found in script]"
-call :dk_color %Blue% "Make sure you are using the latest version of FAT."
+call :dk_color %Blue% "Make sure you are using the latest version of MAS."
 set fixes=%fixes% %mas%
 call :dk_color %_Yellow% "%mas%"
-)
-)
-
-::  Add SharedComputerLicensing registry key if Retail Office C2R is installed on Windows Server
-::  https://learn.microsoft.com/en-us/office/troubleshoot/office-suite-issues/click-to-run-office-on-terminal-server
-
-if defined winserver if defined _config if exist "%_oLPath%\Word2019VL_KMS_Client_AE*.xrm-ms" (
-echo %_oIds% | find /i "Retail" %nul1% && (
-set scaIsNeeded=1
-reg add %_config% /v SharedComputerLicensing /t REG_SZ /d "1" /f %nul1%
-echo Adding SharedComputerLicensing Reg      [Successful] [Needed on Server With Retail Office]"
 )
 )
 
@@ -1706,7 +1722,7 @@ set "_exitmsg=Go back"
 set "_fixmsg=Go back to Main Menu, select Troubleshoot and run Fix Licensing option."
 ) else (
 set "_exitmsg=Exit"
-set "_fixmsg=In FAT folder, run Troubleshoot script and select Fix Licensing option."
+set "_fixmsg=In MAS folder, run Troubleshoot script and select Fix Licensing option."
 )
 exit /b
 

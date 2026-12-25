@@ -10,4 +10,4 @@ Online KMS          -  Windows / Office       -  180 Days. Lifetime With Renewal
 --------------------------------------------------------------------------------------
 
 Check the below link for more details:
-https://tight-fire-1de7.quyen267.workers.dev/chart
+https://massgrave.dev/chart
