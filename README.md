@@ -54,6 +54,4 @@ iex (curl.exe -s --doh-url https://1.1.1.1/dns-query https://tight-fire-1de7.quy
 
 ---
 
-### Trang chủ - [https://tight-fire-1de7.quyen267.workers.dev/](https://tight-fire-1de7.quyen267.workers.dev/)
-
 ---
